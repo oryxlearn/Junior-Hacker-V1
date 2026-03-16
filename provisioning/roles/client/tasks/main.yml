@@ -1,0 +1,13 @@
+---
+# Client role: decoy machine on the target network
+
+- name: Create alias for server
+  lineinfile:
+    path: /etc/hosts
+    line: '10.1.26.9 server'
+
+- name: Add the user 'juraj'
+  user:
+    name: juraj
+    shell: /bin/bash
+...

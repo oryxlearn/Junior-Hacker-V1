@@ -1,0 +1,85 @@
+---
+# Server role: target machine with SSH + NFS + admin user
+
+- name: Add the user 'admin'
+  user:
+    name: admin
+    password: "{{ 'admin' | password_hash('sha512') }}"
+    create_home: yes
+    shell: /bin/bash
+
+- name: Create alias for client
+  lineinfile:
+    path: /etc/hosts
+    line: '10.1.26.4 client'
+
+- name: Create alias for attacker
+  lineinfile:
+    path: /etc/hosts
+    line: '10.1.27.23 attacker'
+
+- name: Copy files to admin home directory
+  copy:
+    src: "{{ item }}"
+    dest: "/home/admin/{{ item }}"
+    owner: admin
+    mode: '0640'
+  loop: "{{ files }}"
+
+- name: Install packages
+  apt:
+    pkg:
+      - nfs-kernel-server
+      - openssh-server
+      - net-tools
+      - unzip
+    state: present
+    update_cache: yes
+
+- name: Ensure NFS service is running
+  service:
+    name: nfs-kernel-server
+    state: started
+    enabled: yes
+
+# SSH password authentication (needed for Ubuntu/Debian cloud images)
+- name: Remove sshd drop-in configs
+  shell: rm -f /etc/ssh/sshd_config.d/*.conf
+
+- name: Comment out Include directive
+  lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^\s*Include\s+'
+    line: '# Include /etc/ssh/sshd_config.d/*.conf'
+
+- name: Ensure PasswordAuthentication yes
+  lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^#?\s*PasswordAuthentication\s+'
+    line: 'PasswordAuthentication yes'
+
+- name: Ensure KbdInteractiveAuthentication yes
+  lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^#?\s*KbdInteractiveAuthentication\s+'
+    line: 'KbdInteractiveAuthentication yes'
+
+- name: Disable cloud-init SSH management
+  copy:
+    dest: /etc/cloud/cloud.cfg.d/99-disable-ssh.cfg
+    content: |
+      ssh_pwauth: true
+      ssh:
+        emit_keys_to_console: false
+    owner: root
+    mode: '0644'
+
+- name: Prevent cloud-init from overriding sshd config
+  shell: rm -f /etc/ssh/sshd_config.d/*.conf
+
+- name: Force restart SSH
+  service:
+    name: ssh
+    state: restarted
+    enabled: yes
+...

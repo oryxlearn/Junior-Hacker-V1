@@ -1,0 +1,3 @@
+---
+# Ubuntu uses python3 by default, but set explicitly for compatibility
+ansible_python_interpreter: python3

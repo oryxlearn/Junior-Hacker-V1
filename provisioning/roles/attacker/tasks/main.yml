@@ -1,0 +1,37 @@
+---
+# Attacker role: Ubuntu machine with recon and attack tools
+
+- name: Create alias for server
+  lineinfile:
+    path: /etc/hosts
+    line: '10.1.26.9 server'
+
+- name: Create alias for client
+  lineinfile:
+    path: /etc/hosts
+    line: '10.1.26.4 client'
+
+- name: Install recon and attack tools
+  apt:
+    pkg:
+      - nmap
+      - sshpass
+      - net-tools
+      - unzip
+      - fcrackzip
+    update_cache: yes
+
+- name: Create wordlists directory
+  file:
+    path: /usr/share/wordlists
+    state: directory
+    owner: root
+    mode: '0755'
+
+- name: Deploy fasttrack.txt wordlist
+  copy:
+    src: fasttrack.txt
+    dest: /usr/share/wordlists/fasttrack.txt
+    owner: root
+    mode: '0644'
+...
